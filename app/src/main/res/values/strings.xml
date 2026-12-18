@@ -1,0 +1,92 @@
+<resources>
+    <string name="app_name">Tether</string>
+    <string name="app_tagline">Off-Grid Mesh Emergency Messenger</string>
+
+    <!-- Setup Screen -->
+    <string name="setup_title">Welcome to Tether</string>
+    <string name="setup_description">Send encrypted room chats and emergency SOS alerts from phone to phone without internet or cellular signal—ideal for hiking trails and crowded events.</string>
+    <string name="setup_nickname_label">Your Nickname</string>
+    <string name="setup_nickname_hint">Shown to nearby phones (e.g., Ali Hiker)</string>
+    <string name="setup_nickname_error">Please enter a nickname</string>
+    <string name="setup_permissions_title">Required Permissions</string>
+    <string name="setup_perm_mesh_title">Nearby Mesh (Bluetooth &amp; Wi-Fi)</string>
+    <string name="setup_perm_mesh_desc">Discovers nearby phones and relays mesh packets off-grid.</string>
+    <string name="setup_perm_location_title">Location (GPS for SOS)</string>
+    <string name="setup_perm_location_desc">Attaches your GPS coordinates when sending an SOS alert.</string>
+    <string name="setup_perm_notify_title">Notifications</string>
+    <string name="setup_perm_notify_desc">Alerts you immediately when an SOS message arrives.</string>
+    <string name="setup_grant_button">Grant Permissions</string>
+    <string name="setup_continue_button">Continue to Tether</string>
+
+    <!-- Main Screen -->
+    <string name="mesh_status_off">Mesh is OFF</string>
+    <string name="mesh_status_starting">Starting mesh…</string>
+    <string name="mesh_status_on">Mesh is ON</string>
+    <string name="mesh_status_error">Mesh issue</string>
+    <string name="connected_devices_zero">0 connected phones</string>
+    <string name="connected_devices_one">1 connected phone</string>
+    <string name="connected_devices_many">%d connected phones</string>
+    <string name="btn_nearby_devices">Nearby Devices</string>
+    <string name="btn_sos_alerts">SOS Alerts</string>
+    <string name="rooms_header">Encrypted Rooms</string>
+    <string name="btn_create_join_room">Create / Join Room</string>
+    <string name="empty_rooms_title">No encrypted rooms yet</string>
+    <string name="empty_rooms_subtitle">Tap Create / Join Room and share the exact room name and passcode with your group.</string>
+    <string name="room_item_subtitle">AES-256-GCM encrypted • Tap to chat</string>
+    <string name="sos_hold_default">Hold 3s for SOS</string>
+    <string name="sos_hold_countdown">Hold %.1fs…</string>
+    <string name="sos_active_sent">SOS sent to %d nearby devices</string>
+    <string name="sos_active_sub">Re-broadcasting every 30s over mesh</string>
+    <string name="btn_cancel_sos">Cancel SOS</string>
+    <string name="incoming_sos_banner_title">Emergency SOS Received</string>
+    <string name="btn_view">View</string>
+
+    <!-- Join Room Dialog -->
+    <string name="dialog_join_room_title">Create or Join Room</string>
+    <string name="dialog_room_name_label">Room Name</string>
+    <string name="dialog_passcode_label">Passcode (min 4 chars)</string>
+    <string name="dialog_room_name_error">Room name is required</string>
+    <string name="dialog_passcode_error">Passcode must be at least 4 characters</string>
+    <string name="dialog_join_positive">Open Room</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <!-- Chat Screen -->
+    <string name="chat_input_hint">Type an encrypted message…</string>
+    <string name="chat_send_cd">Send message</string>
+    <string name="chat_empty">No messages in this room yet. Say hello!</string>
+    <string name="chat_hops_label">via %d hops</string>
+    <string name="chat_one_hop_label">via 1 hop</string>
+
+    <!-- Peers Screen -->
+    <string name="peers_title">Nearby Devices</string>
+    <string name="peers_empty_title">No nearby phones found</string>
+    <string name="peers_empty_subtitle">Turn on the mesh switch on the home screen and ensure Bluetooth and Wi-Fi are enabled on nearby phones.</string>
+    <string name="peer_status_connected">Connected</string>
+    <string name="peer_status_connecting">Connecting…</string>
+    <string name="peer_status_discovered">Discovered</string>
+
+    <!-- SOS Alerts Screen -->
+    <string name="sos_alerts_title">SOS Alerts</string>
+    <string name="sos_empty_title">No SOS alerts</string>
+    <string name="sos_empty_subtitle">Public emergency SOS broadcasts from nearby phones or relayed hops will appear here.</string>
+    <string name="sos_location_unavailable">Location unavailable</string>
+    <string name="sos_btn_open_maps">Open in Maps</string>
+    <string name="sos_btn_copy_coords">Copy Coords</string>
+    <string name="sos_copied_toast">Coordinates copied to clipboard</string>
+    <string name="sos_no_maps_app">No maps app installed on this device</string>
+    <string name="sos_no_coords_message">No GPS coordinates attached to this SOS alert</string>
+
+    <!-- Permissions Dialog -->
+    <string name="perm_open_settings">Open Settings</string>
+    <string name="perm_try_again">Grant Permission</string>
+    <string name="perm_denied_title">Permission Needed</string>
+
+    <!-- Service & Notifications -->
+    <string name="service_notification_title">Tether Offline Mesh Active</string>
+    <string name="service_notification_text">Relaying mesh packets • %d connected</string>
+    <string name="service_action_stop">Stop Mesh</string>
+    <string name="sos_channel_name">Emergency SOS Alerts</string>
+    <string name="sos_channel_desc">High-priority alerts when a nearby SOS is received over the mesh</string>
+    <string name="mesh_channel_name">Offline Mesh Service</string>
+    <string name="mesh_channel_desc">Keeps Bluetooth and Wi-Fi mesh relaying active in the background</string>
+</resources>

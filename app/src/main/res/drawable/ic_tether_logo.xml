@@ -1,0 +1,42 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Outer mesh ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M48,10 A38,38 0 1,1 47.9,10 Z"
+        android:strokeWidth="3.5"
+        android:strokeColor="?attr/colorPrimary" />
+    <!-- Inner mesh connection triangle -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M48,26 L27,61 L69,61 Z"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeColor="?attr/colorPrimary" />
+    <!-- Center relay line -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M48,26 L48,49 M48,49 L27,61 M48,49 L69,61"
+        android:strokeWidth="2.2"
+        android:strokeColor="?attr/colorSecondary" />
+    <!-- Top node -->
+    <path
+        android:fillColor="?attr/colorPrimary"
+        android:pathData="M48,19 A7,7 0 1,1 47.9,19 Z" />
+    <!-- Bottom left node -->
+    <path
+        android:fillColor="?attr/colorPrimary"
+        android:pathData="M27,54 A7,7 0 1,1 26.9,54 Z" />
+    <!-- Bottom right node -->
+    <path
+        android:fillColor="?attr/colorPrimary"
+        android:pathData="M69,54 A7,7 0 1,1 68.9,54 Z" />
+    <!-- Center emergency beacon node -->
+    <path
+        android:fillColor="@color/sos_red"
+        android:pathData="M48,42 A7,7 0 1,1 47.9,42 Z" />
+</vector>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand & Light Theme Palette -->
+    <color name="md_theme_light_primary">#0F6B5D</color>
+    <color name="md_theme_light_onPrimary">#FFFFFF</color>
+    <color name="md_theme_light_primaryContainer">#A6F2E0</color>
+    <color name="md_theme_light_onPrimaryContainer">#00201B</color>
+    <color name="md_theme_light_secondary">#3B656F</color>
+    <color name="md_theme_light_onSecondary">#FFFFFF</color>
+    <color name="md_theme_light_secondaryContainer">#BFEAF5</color>
+    <color name="md_theme_light_onSecondaryContainer">#001F26</color>
+    <color name="md_theme_light_tertiary">#8D4E2A</color>
+    <color name="md_theme_light_onTertiary">#FFFFFF</color>
+    <color name="md_theme_light_tertiaryContainer">#FFDBCA</color>
+    <color name="md_theme_light_onTertiaryContainer">#331200</color>
+    <color name="md_theme_light_error">#BA1A1A</color>
+    <color name="md_theme_light_onError">#FFFFFF</color>
+    <color name="md_theme_light_errorContainer">#FFDAD6</color>
+    <color name="md_theme_light_onErrorContainer">#410002</color>
+    <color name="md_theme_light_background">#F6FAF8</color>
+    <color name="md_theme_light_onBackground">#171D1B</color>
+    <color name="md_theme_light_surface">#F6FAF8</color>
+    <color name="md_theme_light_onSurface">#171D1B</color>
+    <color name="md_theme_light_surfaceVariant">#DBE5E0</color>
+    <color name="md_theme_light_onSurfaceVariant">#3F4945</color>
+    <color name="md_theme_light_outline">#6F7975</color>
+    <color name="md_theme_light_surfaceContainer">#EAF1EE</color>
+
+    <!-- Dark Theme Palette -->
+    <color name="md_theme_dark_primary">#8AD6C4</color>
+    <color name="md_theme_dark_onPrimary">#00372F</color>
+    <color name="md_theme_dark_primaryContainer">#005045</color>
+    <color name="md_theme_dark_onPrimaryContainer">#A6F2E0</color>
+    <color name="md_theme_dark_secondary">#A3CED9</color>
+    <color name="md_theme_dark_onSecondary">#043640</color>
+    <color name="md_theme_dark_secondaryContainer">#224D57</color>
+    <color name="md_theme_dark_onSecondaryContainer">#BFEAF5</color>
+    <color name="md_theme_dark_tertiary">#FFB690</color>
+    <color name="md_theme_dark_onTertiary">#542103</color>
+    <color name="md_theme_dark_tertiaryContainer">#703715</color>
+    <color name="md_theme_dark_onTertiaryContainer">#FFDBCA</color>
+    <color name="md_theme_dark_error">#FFB4AB</color>
+    <color name="md_theme_dark_onError">#690005</color>
+    <color name="md_theme_dark_errorContainer">#93000A</color>
+    <color name="md_theme_dark_onErrorContainer">#FFDAD6</color>
+    <color name="md_theme_dark_background">#0F1513</color>
+    <color name="md_theme_dark_onBackground">#DFE4E1</color>
+    <color name="md_theme_dark_surface">#0F1513</color>
+    <color name="md_theme_dark_onSurface">#DFE4E1</color>
+    <color name="md_theme_dark_surfaceVariant">#3F4945</color>
+    <color name="md_theme_dark_onSurfaceVariant">#BFC9C4</color>
+    <color name="md_theme_dark_outline">#89938E</color>
+    <color name="md_theme_dark_surfaceContainer">#1B211F</color>
+
+    <!-- Semantic Emergency / Status Colors -->
+    <color name="sos_red">#D32F2F</color>
+    <color name="sos_red_pressed">#B71C1C</color>
+    <color name="sos_on_red">#FFFFFF</color>
+    <color name="status_connected">#1B8A5A</color>
+    <color name="status_connecting">#D97706</color>
+    <color name="status_offline">#6B7280</color>
+</resources>
