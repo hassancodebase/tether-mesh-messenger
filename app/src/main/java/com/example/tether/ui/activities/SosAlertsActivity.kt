@@ -22,19 +22,21 @@ import com.example.tether.data.entity.Message
 import com.example.tether.databinding.ActivitySosAlertsBinding
 import com.example.tether.ui.adapters.SosAdapter
 import com.example.tether.ui.viewmodels.SosAlertsViewModel
+import com.example.tether.util.CompassHelper
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
  * Displays all received and sent public SOS emergency alerts with distance,
- * coordinates, "Open in Maps", and "Copy coordinates" actions.
+ * 100% offline compass bearing pointer, coordinates, "Open in Maps", and "Copy coordinates" actions.
  */
 class SosAlertsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivitySosAlertsBinding
     private val viewModel: SosAlertsViewModel by viewModels()
     private lateinit var sosAdapter: SosAdapter
+    private lateinit var compassHelper: CompassHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +51,10 @@ class SosAlertsActivity : AppCompatActivity() {
         }
 
         binding.toolbar.setNavigationOnClickListener { finish() }
+
+        compassHelper = CompassHelper(this) { azimuth ->
+            sosAdapter.setDeviceAzimuth(azimuth)
+        }
 
         sosAdapter = SosAdapter(
             onOpenMaps = { alert -> openInMaps(alert) },
@@ -65,8 +71,14 @@ class SosAlertsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        compassHelper.start()
         viewModel.markAllAlertsSeen()
         viewModel.refreshMyLocation()
+    }
+
+    override fun onPause() {
+        compassHelper.stop()
+        super.onPause()
     }
 
     private fun observeAlerts() {

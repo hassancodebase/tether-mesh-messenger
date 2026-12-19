@@ -46,6 +46,20 @@
                 tools:text="2m ago" />
         </LinearLayout>
 
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipReasonTag"
+            style="@style/Widget.Material3.Chip.Assist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:clickable="false"
+            android:focusable="false"
+            android:textColor="@color/sos_red"
+            app:chipIcon="@drawable/ic_warning"
+            app:chipIconTint="@color/sos_red"
+            app:strokeColor="@color/sos_red"
+            tools:text="Injured" />
+
         <TextView
             android:id="@+id/tvSosMessage"
             android:layout_width="match_parent"
@@ -62,6 +76,36 @@
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:text="GPS: 33.74630, 73.06310 (±12m)" />
+
+        <LinearLayout
+            android:id="@+id/layoutCompass"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ImageView
+                android:id="@+id/ivCompassArrow"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@string/compass_arrow_cd"
+                android:src="@drawable/ic_navigation"
+                app:tint="?attr/colorPrimary" />
+
+            <TextView
+                android:id="@+id/tvSosCompassBearing"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorPrimary"
+                android:textStyle="bold"
+                tools:text="NE 42° • 112 m away" />
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"

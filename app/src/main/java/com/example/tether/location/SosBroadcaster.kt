@@ -24,11 +24,14 @@ class SosBroadcaster(
     data class ActiveSosState(
         val sentPeerCount: Int,
         val hasLocation: Boolean,
-        val lastBroadcastTimestamp: Long
+        val lastBroadcastTimestamp: Long,
+        val reasonTag: String? = null
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var broadcastJob: Job? = null
+    @Volatile
+    private var currentReasonTag: String? = null
 
     private val _activeSos = MutableStateFlow<ActiveSosState?>(null)
     val activeSos: StateFlow<ActiveSosState?> = _activeSos.asStateFlow()
@@ -37,16 +40,19 @@ class SosBroadcaster(
      * Triggers an immediate SOS broadcast (persisted locally) and then re-broadcasts
      * a fresh SOS packet every 30 seconds until [cancelSos] is called.
      */
-    fun startSos() {
+    fun startSos(reasonTag: String? = null) {
+        currentReasonTag = reasonTag
         broadcastJob?.cancel()
         broadcastJob = scope.launch {
             var isFirst = true
             while (isActive) {
                 val fix = locationHelper.getBestLocation()
+                val tag = currentReasonTag
+                val tagPrefix = if (!tag.isNullGlank()) "[$tag] " else ""
                 val text = if (fix != null) {
-                    "SOS! Emergency assistance needed."
+                    "${tagPrefix}SOS! Emergency assistance needed."
                 } else {
-                    "SOS! Emergency assistance needed (Location unavailable)."
+                    "${tagPrefix}SOS! Emergency assistance needed (Location unavailable)."
                 }
 
                 val sentCount = nearbyManager.sendSosAlert(
@@ -54,18 +60,28 @@ class SosBroadcaster(
                     lat = fix?.lat,
                     lng = fix?.lng,
                     accuracy = fix?.accuracy,
-                    saveLocally = isFirst
+                    saveLocally = isFirst,
+                    reasonTag = tag
                 )
                 isFirst = false
 
                 _activeSos.value = ActiveSosState(
                     sentPeerCount = sentCount,
                     hasLocation = fix != null,
-                    lastBroadcastTimestamp = System.currentTimeMillis()
+                    lastBroadcastTimestamp = System.currentTimeMillis(),
+                    reasonTag = tag
                 )
 
                 delay(REBROADCAST_INTERVAL_MS)
             }
+        }
+    }
+
+    private fun String?.isNullGlank(): Boolean = this.isNullOrBlank()
+
+    fun updateReasonTag(reasonTag: String) {
+        if (_activeSos.value != null) {
+            startSos(reasonTag)
         }
     }
 

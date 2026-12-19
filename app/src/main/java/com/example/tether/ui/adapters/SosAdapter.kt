@@ -10,11 +10,12 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.tether.R
 import com.example.tether.data.entity.Message
 import com.example.tether.databinding.ItemSosAlertBinding
+import com.example.tether.util.CompassHelper
 import com.example.tether.util.TimeFormatUtil
 import java.util.Locale
 
 /**
- * RecyclerView ListAdapter for received and sent SOS emergency alerts.
+ * RecyclerView ListAdapter for received and sent SOS emergency alerts with live compass bearing and distance.
  */
 class SosAdapter(
     private val onOpenMaps: (Message) -> Unit,
@@ -22,9 +23,15 @@ class SosAdapter(
 ) : ListAdapter<Message, SosAdapter.SosViewHolder>(SosDiffCallback) {
 
     private var myLocation: Pair<Double, Double>? = null
+    private var deviceAzimuth: Float = 0f
 
     fun setMyLocation(location: Pair<Double, Double>?) {
         myLocation = location
+        notifyItemRangeChanged(0, itemCount)
+    }
+
+    fun setDeviceAzimuth(azimuth: Float) {
+        deviceAzimuth = azimuth
         notifyItemRangeChanged(0, itemCount)
     }
 
@@ -38,7 +45,7 @@ class SosAdapter(
     }
 
     override fun onBindViewHolder(holder: SosViewHolder, position: Int) {
-        holder.bind(getItem(position), myLocation)
+        holder.bind(getItem(position), myLocation, deviceAzimuth)
     }
 
     class SosViewHolder(
@@ -47,7 +54,11 @@ class SosAdapter(
         private val onCopyCoordinates: (Message) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(alert: Message, myLocation: Pair<Double, Double>?) {
+        fun bind(
+            alert: Message,
+            myLocation: Pair<Double, Double>?,
+            deviceAzimuth: Float
+        ) {
             val context = binding.root.context
             binding.tvSosSender.text = if (alert.isMine) {
                 "${alert.senderName} (You)"
@@ -55,6 +66,12 @@ class SosAdapter(
                 alert.senderName
             }
             binding.tvSosTimeAgo.text = TimeFormatUtil.formatRelativeTime(alert.timestamp)
+
+            val tagText = alert.reasonTag?.takeIf { it.isNotBlank() }
+                ?: context.getString(R.string.sos_reason_general)
+            binding.chipReasonTag.text = tagText
+            binding.chipReasonTag.visibility = View.VISIBLE
+
             binding.tvSosMessage.text = alert.text
             binding.tvSosHops.text = if (alert.hopCount == 1) {
                 context.getString(R.string.chat_one_hop_label)
@@ -75,21 +92,34 @@ class SosAdapter(
                 )
 
                 if (myLocation != null) {
-                    val result = FloatArray(1)
+                    val results = FloatArray(2)
                     Location.distanceBetween(
                         myLocation.first,
                         myLocation.second,
                         lat,
                         lng,
-                        result
+                        results
                     )
-                    binding.tvSosDistance.visibility = View.VISIBLE
-                    binding.tvSosDistance.text = TimeFormatUtil.formatDistanceMeters(result[0])
+                    val distanceMeters = results[0]
+                    val bearingToTarget = (results[1] + 360) % 360
+                    val cardinal = CompassHelper.getCardinalDirection(bearingToTarget)
+                    val bearingDeg = bearingToTarget.toInt()
+                    val distStr = TimeFormatUtil.formatDistanceMeters(distanceMeters)
+
+                    binding.tvSosCompassBearing.text = "$cardinal $bearingDeg° • $distStr away"
+
+                    val relativeArrowAngle = (bearingToTarget - deviceAzimuth + 360) % 360
+                    binding.ivCompassArrow.rotation = relativeArrowAngle
+
+                    binding.layoutCompass.visibility = View.VISIBLE
+                    binding.tvSosDistance.visibility = View.GONE
                 } else {
+                    binding.layoutCompass.visibility = View.GONE
                     binding.tvSosDistance.visibility = View.GONE
                 }
             } else {
                 binding.tvSosCoords.setText(R.string.sos_location_unavailable)
+                binding.layoutCompass.visibility = View.GONE
                 binding.tvSosDistance.visibility = View.GONE
             }
 
