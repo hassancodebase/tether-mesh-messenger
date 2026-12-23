@@ -68,4 +68,20 @@ class RoomCryptoTest {
         assertEquals(key1, key2)
         assertNotEquals(id1, id3)
     }
+
+    @Test
+    fun encryptAndDecrypt_base64ImageData_roundTripSuccess() {
+        val (_, keyBase64) = RoomCrypto.deriveRoomCredentials("PhotoRoom", "pass1234")
+        val fakeImageBase64 = "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAQAcJaACdLoAA3AA/v38AAAA"
+
+        val encrypted = RoomCrypto.encrypt(fakeImageBase64, keyBase64)
+        assertNotNull(encrypted)
+
+        val decrypted = RoomCrypto.decrypt(
+            ciphertextBase64 = encrypted!!.ciphertextBase64,
+            ivBase64 = encrypted.ivBase64,
+            derivedKeyBase64 = keyBase64
+        )
+        assertEquals(fakeImageBase64, decrypted)
+    }
 }

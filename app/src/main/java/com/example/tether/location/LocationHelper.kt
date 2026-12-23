@@ -53,7 +53,38 @@ class LocationHelper(context: Context) {
             return LocationFix(fallback.latitude, fallback.longitude, fallback.accuracy)
         }
 
+        val nativeFallback = tryNativeLocationManagerFallback()
+        if (nativeFallback != null) {
+            return nativeFallback
+        }
+
         return null
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun tryNativeLocationManagerFallback(): LocationFix? {
+        return try {
+            val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                ?: return null
+
+            val gpsLoc = if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+            } else null
+
+            val netLoc = if (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            } else null
+
+            val best = when {
+                gpsLoc != null && netLoc != null -> if (gpsLoc.time > netLoc.time) gpsLoc else netLoc
+                gpsLoc != null -> gpsLoc
+                else -> netLoc
+            }
+
+            best?.let { LocationFix(it.latitude, it.longitude, it.accuracy) }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     @SuppressLint("MissingPermission")

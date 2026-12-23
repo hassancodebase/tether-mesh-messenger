@@ -18,9 +18,9 @@ interface MessageDao {
     suspend fun insert(message: Message)
 
     /**
-     * Observes all chat messages in a specific room ordered chronologically (oldest first).
+     * Observes all chat messages (text, photos, voice memos) in a room ordered chronologically.
      */
-    @Query("SELECT * FROM messages WHERE roomId = :roomId AND type = 'CHAT' ORDER BY timestamp ASC")
+    @Query("SELECT * FROM messages WHERE roomId = :roomId AND type != 'SOS' ORDER BY timestamp ASC")
     fun getMessagesForRoom(roomId: String): Flow<List<Message>>
 
     /**
@@ -46,7 +46,8 @@ interface MessageDao {
 
     @Query(
         "UPDATE messages SET senderName = :senderName, text = :text, timestamp = :timestamp, " +
-            "hopCount = :hopCount, lat = :lat, lng = :lng, accuracy = :accuracy WHERE id = :existingId"
+            "hopCount = :hopCount, lat = :lat, lng = :lng, accuracy = :accuracy, " +
+            "reasonTag = COALESCE(:reasonTag, reasonTag) WHERE id = :existingId"
     )
     suspend fun updateSosAlert(
         existingId: String,
@@ -56,11 +57,30 @@ interface MessageDao {
         hopCount: Int,
         lat: Double?,
         lng: Double?,
-        accuracy: Float?
+        accuracy: Float?,
+        reasonTag: String? = null
     )
 
-    @Query("DELETE FROM messages WHERE roomId = :roomId AND type = 'CHAT'")
+    @Query("UPDATE messages SET isRead = 1 WHERE roomId = :roomId AND isRead = 0")
+    suspend fun markMessagesAsRead(roomId: String)
+
+    @Query("DELETE FROM messages WHERE id = :id")
+    suspend fun deleteMessageById(id: String)
+
+    @Query("DELETE FROM messages WHERE id IN (:ids)")
+    suspend fun deleteMessagesByIds(ids: List<String>)
+
+    @Query("SELECT * FROM messages WHERE id = :id LIMIT 1")
+    suspend fun getMessageById(id: String): Message?
+
+    @Query("SELECT * FROM messages WHERE id IN (:ids)")
+    suspend fun getMessagesByIds(ids: List<String>): List<Message>
+
+    @Query("DELETE FROM messages WHERE roomId = :roomId")
     suspend fun deleteMessagesForRoom(roomId: String)
+
+    @Query("SELECT * FROM messages WHERE roomId = :roomId")
+    suspend fun getMessagesForRoomSync(roomId: String): List<Message>
 
     @Query("SELECT * FROM messages WHERE type = :type AND timestamp >= :sinceTimestamp ORDER BY timestamp ASC")
     suspend fun getRecentMessagesByType(type: MessageType, sinceTimestamp: Long): List<Message>

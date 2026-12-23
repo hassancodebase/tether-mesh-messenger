@@ -141,4 +141,58 @@ object RoomCrypto {
         val digest = MessageDigest.getInstance("SHA-256").digest(input)
         return digest.joinToString(separator = "") { byte -> "%02x".format(byte) }
     }
+
+    private const val ECDSA_ALGORITHM = "SHA256withECDSA"
+    private const val EC_KEY_ALG = "EC"
+
+    /**
+     * Generates a 256-bit ECDSA keypair and returns Pair(privateKeyBase64, publicKeyBase64).
+     */
+    fun generateEcdsaKeyPair(): Pair<String, String> {
+        val keyPairGen = java.security.KeyPairGenerator.getInstance(EC_KEY_ALG)
+        keyPairGen.initialize(256)
+        val keyPair = keyPairGen.generateKeyPair()
+        val privateBase64 = Base64.getEncoder().encodeToString(keyPair.private.encoded)
+        val publicBase64 = Base64.getEncoder().encodeToString(keyPair.public.encoded)
+        return privateBase64 to publicBase64
+    }
+
+    /**
+     * Signs [payload] using [privateKeyBase64] with SHA256withECDSA and returns Base64 signature.
+     */
+    fun signPayload(payload: String, privateKeyBase64: String): String? {
+        return try {
+            val privateKeyBytes = Base64.getDecoder().decode(privateKeyBase64)
+            val keySpec = java.security.spec.PKCS8EncodedKeySpec(privateKeyBytes)
+            val keyFactory = java.security.KeyFactory.getInstance(EC_KEY_ALG)
+            val privateKey = keyFactory.generatePrivate(keySpec)
+
+            val signature = java.security.Signature.getInstance(ECDSA_ALGORITHM)
+            signature.initSign(privateKey)
+            signature.update(payload.toByteArray(Charsets.UTF_8))
+            Base64.getEncoder().encodeToString(signature.sign())
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Verifies that [signatureBase64] for [payload] was signed by [publicKeyBase64].
+     */
+    fun verifySignature(payload: String, signatureBase64: String, publicKeyBase64: String): Boolean {
+        return try {
+            val publicKeyBytes = Base64.getDecoder().decode(publicKeyBase64)
+            val signatureBytes = Base64.getDecoder().decode(signatureBase64)
+            val keySpec = java.security.spec.X509EncodedKeySpec(publicKeyBytes)
+            val keyFactory = java.security.KeyFactory.getInstance(EC_KEY_ALG)
+            val publicKey = keyFactory.generatePublic(keySpec)
+
+            val signature = java.security.Signature.getInstance(ECDSA_ALGORITHM)
+            signature.initVerify(publicKey)
+            signature.update(payload.toByteArray(Charsets.UTF_8))
+            signature.verify(signatureBytes)
+        } catch (_: Exception) {
+            false
+        }
+    }
 }

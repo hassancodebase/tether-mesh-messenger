@@ -1,11 +1,13 @@
 package com.example.tether.ui.adapters
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.tether.data.entity.Room
+import com.example.tether.data.entity.RoomWithUnread
 import com.example.tether.databinding.ItemRoomBinding
 
 /**
@@ -15,7 +17,7 @@ import com.example.tether.databinding.ItemRoomBinding
 class RoomAdapter(
     private val onRoomClicked: (Room) -> Unit,
     private val onRoomLongClicked: (Room) -> Unit
-) : ListAdapter<Room, RoomAdapter.RoomViewHolder>(RoomDiffCallback) {
+) : ListAdapter<RoomWithUnread, RoomAdapter.RoomViewHolder>(RoomDiffCallback) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RoomViewHolder {
         val binding = ItemRoomBinding.inflate(
@@ -36,8 +38,15 @@ class RoomAdapter(
         private val onRoomLongClicked: (Room) -> Unit
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(room: Room) {
+        fun bind(item: RoomWithUnread) {
+            val room = item.room
             binding.tvRoomName.text = room.name
+            if (item.unreadCount > 0) {
+                binding.tvUnreadBadge.visibility = View.VISIBLE
+                binding.tvUnreadBadge.text = if (item.unreadCount > 99) "99+" else item.unreadCount.toString()
+            } else {
+                binding.tvUnreadBadge.visibility = View.GONE
+            }
             binding.root.setOnClickListener { onRoomClicked(room) }
             binding.root.setOnLongClickListener {
                 onRoomLongClicked(room)
@@ -46,11 +55,11 @@ class RoomAdapter(
         }
     }
 
-    private object RoomDiffCallback : DiffUtil.ItemCallback<Room>() {
-        override fun areItemsTheSame(oldItem: Room, newItem: Room): Boolean =
-            oldItem.roomId == newItem.roomId
+    private object RoomDiffCallback : DiffUtil.ItemCallback<RoomWithUnread>() {
+        override fun areItemsTheSame(oldItem: RoomWithUnread, newItem: RoomWithUnread): Boolean =
+            oldItem.room.roomId == newItem.room.roomId
 
-        override fun areContentsTheSame(oldItem: Room, newItem: Room): Boolean =
+        override fun areContentsTheSame(oldItem: RoomWithUnread, newItem: RoomWithUnread): Boolean =
             oldItem == newItem
     }
 }

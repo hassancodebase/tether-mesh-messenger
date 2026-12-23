@@ -5,4 +5,8 @@
         android:id="@+id/action_edit_nickname"
         android:title="Edit Nickname"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_clear_media"
+        android:title="@string/action_clear_media"
+        app:showAsAction="never" />
 </menu>
