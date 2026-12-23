@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 /**
  * ViewModel for [com.example.tether.ui.activities.ChatActivity] scoped to a single [roomId].
  */
@@ -33,15 +36,63 @@ class ChatViewModel(
         .map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    fun sendMessage(text: String, onResult: (Boolean) -> Unit) {
+    fun markAsRead() {
+        viewModelScope.launch {
+            repository.markMessagesAsRead(roomId)
+        }
+    }
+
+    fun sendMessage(text: String, replyToMessage: Message? = null, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
             val room: Room? = repository.getRoomById(roomId)
             if (room == null) {
                 onResult(false)
                 return@launch
             }
-            val success = nearbyManager.sendChatMessage(room, text)
+            val success = nearbyManager.sendChatMessage(room, text, replyToMessage)
             onResult(success)
+        }
+    }
+
+    fun sendImageMessage(uri: android.net.Uri, replyToMessage: Message? = null, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val room: Room? = repository.getRoomById(roomId)
+            if (room == null) {
+                withContext(Dispatchers.Main) { onResult(false) }
+                return@launch
+            }
+            val success = nearbyManager.sendImageMessage(room, uri, replyToMessage)
+            withContext(Dispatchers.Main) { onResult(success) }
+        }
+    }
+
+    fun sendAudioMessage(audioFile: java.io.File, replyToMessage: Message? = null, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val room: Room? = repository.getRoomById(roomId)
+            if (room == null) {
+                withContext(Dispatchers.Main) { onResult(false) }
+                return@launch
+            }
+            val success = nearbyManager.sendAudioMessage(room, audioFile, replyToMessage)
+            withContext(Dispatchers.Main) { onResult(success) }
+        }
+    }
+
+    fun deleteForMe(messages: List<Message>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteMessagesForMe(messages)
+        }
+    }
+
+    fun deleteForEveryone(messages: List<Message>, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val room: Room? = repository.getRoomById(roomId)
+            if (room == null) {
+                withContext(Dispatchers.Main) { onResult(false) }
+                return@launch
+            }
+            val success = nearbyManager.sendDeleteForEveryoneMessage(room, messages)
+            withContext(Dispatchers.Main) { onResult(success) }
         }
     }
 

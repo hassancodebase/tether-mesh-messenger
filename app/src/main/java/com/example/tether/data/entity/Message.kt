@@ -28,5 +28,11 @@ data class Message(
     val type: MessageType,
     val lat: Double? = null,
     val lng: Double? = null,
-    val accuracy: Float? = null
+    val accuracy: Float? = null,
+    val isRead: Boolean = false,
+    val reasonTag: String? = null,
+    val mediaPath: String? = null,
+    val replyToId: String? = null,
+    val replyToSender: String? = null,
+    val replyToText: String? = null
 )

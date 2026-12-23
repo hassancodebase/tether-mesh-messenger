@@ -147,11 +147,21 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_edit_nickname) {
-                showEditNicknameDialog()
-                true
-            } else {
-                false
+            when (item.itemId) {
+                R.id.action_edit_nickname -> {
+                    showEditNicknameDialog()
+                    true
+                }
+                R.id.action_clear_media -> {
+                    val deletedCount = com.example.tether.util.ImageUtil.cleanupOldMedia(this, maxAgeDays = 0)
+                    Snackbar.make(
+                        binding.mainRoot,
+                        "Cleared $deletedCount cached media files",
+                        Snackbar.LENGTH_SHORT
+                    ).show()
+                    true
+                }
+                else -> false
             }
         }
 
@@ -219,6 +229,7 @@ class MainActivity : AppCompatActivity() {
             binding.sosProgress.progress = 100
             binding.btnSosHold.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             viewModel.triggerSos()
+            showSosReasonSelectionDialog()
             if (!PermissionHelper.isBluetoothEnabled(this@MainActivity)) {
                 Snackbar.make(
                     binding.mainRoot,
@@ -230,6 +241,23 @@ class MainActivity : AppCompatActivity() {
             }
             resetSosButtonUi()
         }
+    }
+
+    private fun showSosReasonSelectionDialog() {
+        val dialogBinding = com.example.tether.databinding.DialogSosReasonBinding.inflate(layoutInflater)
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        dialog.setContentView(dialogBinding.root)
+
+        dialogBinding.chipGroupReasons.setOnCheckedStateChangeListener { _, checkedIds ->
+            if (checkedIds.isNotEmpty()) {
+                val selectedChip = dialogBinding.root.findViewById<com.google.android.material.chip.Chip>(checkedIds[0])
+                val reasonTag = selectedChip?.text?.toString() ?: getString(R.string.sos_reason_general)
+                viewModel.updateSosReason(reasonTag)
+                dialog.dismiss()
+            }
+        }
+
+        dialog.show()
     }
 
     private fun resetMeshSwitchOff() {
@@ -257,7 +285,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.rooms.collect { roomList ->
+                    viewModel.roomsWithUnread.collect { roomList ->
                         roomAdapter.submitList(roomList)
                         binding.layoutRoomsEmpty.visibility =
                             if (roomList.isEmpty()) View.VISIBLE else View.GONE

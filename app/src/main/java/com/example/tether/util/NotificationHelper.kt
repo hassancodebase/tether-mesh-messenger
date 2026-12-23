@@ -24,7 +24,11 @@ object NotificationHelper {
 
     const val CHANNEL_ID_SOS = "tether_sos_alerts"
     const val CHANNEL_ID_MESH_SERVICE = "tether_mesh_service"
+    const val CHANNEL_ID_ROOM_MESSAGES = "tether_room_messages"
     const val NOTIFICATION_ID_MESH_SERVICE = 1001
+
+    @Volatile
+    var activeChatRoomId: String? = null
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -61,6 +65,67 @@ object NotificationHelper {
             }
             manager.createNotificationChannel(serviceChannel)
         }
+
+        if (manager.getNotificationChannel(CHANNEL_ID_ROOM_MESSAGES) == null) {
+            val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+
+            val roomMessagesChannel = NotificationChannel(
+                CHANNEL_ID_ROOM_MESSAGES,
+                context.getString(R.string.room_messages_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = context.getString(R.string.room_messages_channel_desc)
+                enableVibration(true)
+                setSound(soundUri, audioAttributes)
+            }
+            manager.createNotificationChannel(roomMessagesChannel)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun showRoomMessageNotification(
+        context: Context,
+        roomName: String,
+        message: Message
+    ) {
+        ensureChannels(context)
+        if (!PermissionHelper.hasNotificationPermission(context)) return
+
+        // Do not post notification if the user is actively viewing this room in ChatActivity
+        if (activeChatRoomId == message.roomId) return
+
+        val chatIntent = Intent(context, com.example.tether.ui.activities.ChatActivity::class.java).apply {
+            putExtra(com.example.tether.ui.activities.ChatActivity.EXTRA_ROOM_ID, message.roomId)
+            putExtra(com.example.tether.ui.activities.ChatActivity.EXTRA_ROOM_NAME, roomName)
+        }
+
+        val pendingIntent = TaskStackBuilder.create(context).run {
+            addNextIntent(Intent(context, MainActivity::class.java))
+            addNextIntent(chatIntent)
+            getPendingIntent(
+                message.roomId.hashCode(),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        val title = "$roomName • ${message.senderName}"
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID_ROOM_MESSAGES)
+            .setSmallIcon(R.drawable.ic_lock)
+            .setContentTitle(title)
+            .setContentText(message.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message.text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        NotificationManagerCompat.from(context)
+            .notify(message.roomId.hashCode(), notification)
     }
 
     @SuppressLint("MissingPermission")
@@ -88,14 +153,16 @@ object NotificationHelper {
             context.getString(R.string.sos_location_unavailable)
         }
 
+        val tagPrefix = sosMessage.reasonTag?.let { "[$it] " } ?: ""
+        val title = "SOS: ${sosMessage.senderName}"
+        val bodyText = "$tagPrefix${sosMessage.text} ($coordsSummary)"
+        val bigText = "$tagPrefix${sosMessage.text}\n$coordsSummary • via ${sosMessage.hopCount} hop(s)"
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_SOS)
             .setSmallIcon(R.drawable.ic_warning)
-            .setContentTitle("SOS from ${sosMessage.senderName}")
-            .setContentText("${sosMessage.text} ($coordsSummary)")
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText("${sosMessage.text}\n$coordsSummary • via ${sosMessage.hopCount} hop(s)")
-            )
+            .setContentTitle(title)
+            .setContentText(bodyText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)

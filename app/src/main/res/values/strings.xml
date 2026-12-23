@@ -89,4 +89,31 @@
     <string name="sos_channel_desc">High-priority alerts when a nearby SOS is received over the mesh</string>
     <string name="mesh_channel_name">Offline Mesh Service</string>
     <string name="mesh_channel_desc">Keeps Bluetooth and Wi-Fi mesh relaying active in the background</string>
+    <string name="room_messages_channel_name">Room Messages</string>
+    <string name="room_messages_channel_desc">Notifications for new encrypted messages received in your joined rooms</string>
+
+    <!-- SOS Reasons -->
+    <string name="sos_reason_title">Select SOS Reason (Optional)</string>
+    <string name="sos_reason_desc">SOS broadcast is already active. Select a specific reason below to refine your alert.</string>
+    <string name="sos_reason_general">General Emergency</string>
+    <string name="sos_reason_injured">Injured</string>
+    <string name="sos_reason_lost">Lost Trail</string>
+    <string name="sos_reason_supplies">Need Water / Supplies</string>
+    <string name="sos_reason_medical">Medical Assistance</string>
+    <string name="sos_reason_hazard">Hazard / Wildlife</string>
+    <string name="btn_broadcast">Send Reason</string>
+    <string name="compass_arrow_cd">Compass Direction Arrow</string>
+    <string name="chat_attach_cd">Attach Photo</string>
+    <string name="photo_preview_cd">Full Photo Preview</string>
+    <string name="chat_record_cd">Record Voice Memo</string>
+    <string name="audio_record_desc">Speak clearly. Recording will auto-send at 5 seconds.</string>
+    <string name="action_clear_media">Clear Old Media</string>
+    <string name="media_cleared_toast">Cleared old cached media files</string>
+    <string name="audio_play_cd">Play or Pause Voice Memo</string>
+    <string name="audio_label_default">Voice Memo (0:05)</string>
+    <string name="reply_close_cd">Cancel Reply</string>
+    <string name="delete_title">Delete Message(s)?</string>
+    <string name="delete_for_me">Delete for Me</string>
+    <string name="delete_for_everyone">Delete for Everyone</string>
+    <string name="reply_title">Reply</string>
 </resources>

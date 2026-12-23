@@ -5,5 +5,8 @@ package com.example.tether.data.entity
  */
 enum class MessageType {
     CHAT,
-    SOS
+    SOS,
+    IMAGE,
+    AUDIO,
+    DELETE
 }

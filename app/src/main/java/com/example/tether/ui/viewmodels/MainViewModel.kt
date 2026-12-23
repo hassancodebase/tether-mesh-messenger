@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+import com.example.tether.data.entity.RoomWithUnread
+
 /**
  * ViewModel for [com.example.tether.ui.activities.MainActivity].
  * Holds UI state across configuration changes (screen rotations) via StateFlow.
@@ -32,7 +34,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val nearbyManager = app.nearbyManager
     private val sosBroadcaster = app.sosBroadcaster
 
-    val rooms: StateFlow<List<Room>> = repository.observeAllRooms()
+    val roomsWithUnread: StateFlow<List<RoomWithUnread>> = repository.observeAllRoomsWithUnread()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val unreadSosCount: StateFlow<Int> = repository.observeUnreadSosCount()
@@ -109,11 +111,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun triggerSos() {
+    fun triggerSos(reasonTag: String? = null) {
         if (!nearbyManager.isRunning.value && PermissionHelper.hasMeshPermissions(app)) {
             MeshForegroundService.startService(app)
         }
-        sosBroadcaster.startSos()
+        sosBroadcaster.startSos(reasonTag)
+    }
+
+    fun updateSosReason(reasonTag: String) {
+        sosBroadcaster.updateReasonTag(reasonTag)
     }
 
     fun cancelSos() {

@@ -177,10 +177,22 @@ class NearbyManager(
         _meshStatus.value = MeshStatus(MeshState.STOPPED, "Mesh is off")
     }
 
+    private fun signPacket(packet: Packet): Packet {
+        val pubKey = repository.preferences.publicKeyBase64
+        val privKey = repository.preferences.privateKeyBase64
+        val payloadStr = "${packet.id}:${packet.senderId}:${packet.timestamp}:${packet.text ?: ""}:${packet.ciphertext ?: ""}"
+        val signature = RoomCrypto.signPayload(payloadStr, privKey)
+        return packet.copy(senderPublicKey = pubKey, signature = signature)
+    }
+
     /**
      * Encrypts and broadcasts a chat message for [room] to all currently connected peers.
      */
-    suspend fun sendChatMessage(room: Room, plaintext: String): Boolean {
+    suspend fun sendChatMessage(
+        room: Room,
+        plaintext: String,
+        replyToMessage: Message? = null
+    ): Boolean {
         val trimmed = plaintext.trim()
         if (trimmed.isEmpty()) return false
 
@@ -190,7 +202,7 @@ class NearbyManager(
         val myNickname = repository.preferences.nickname.ifBlank { "Hiker" }
         val packetId = UUID.randomUUID().toString()
 
-        val packet = Packet(
+        val rawPacket = Packet(
             id = packetId,
             type = MessageType.CHAT,
             roomId = room.roomId,
@@ -200,8 +212,12 @@ class NearbyManager(
             hopCount = 0,
             timestamp = now,
             ciphertext = encrypted.ciphertextBase64,
-            iv = encrypted.ivBase64
+            iv = encrypted.ivBase64,
+            replyToId = replyToMessage?.id,
+            replyToSender = replyToMessage?.senderName,
+            replyToText = replyToMessage?.text
         )
+        val packet = signPacket(rawPacket)
 
         val bytes = packet.toBytes()
         if (bytes.size > Packet.MAX_PACKET_BYTES) return false
@@ -217,7 +233,10 @@ class NearbyManager(
             timestamp = now,
             isMine = true,
             hopCount = 0,
-            type = MessageType.CHAT
+            type = MessageType.CHAT,
+            replyToId = replyToMessage?.id,
+            replyToSender = replyToMessage?.senderName,
+            replyToText = replyToMessage?.text
         )
         repository.saveMessage(localMessage)
         repository.saveCachedPacket(
@@ -235,6 +254,210 @@ class NearbyManager(
     }
 
     /**
+     * Downscales, WebP-compresses, Base64-encodes, and AES-256-GCM encrypts an image attachment
+     * for [room], sending it over the mesh and saving it locally.
+     */
+    suspend fun sendImageMessage(
+        room: Room,
+        imageUri: android.net.Uri,
+        replyToMessage: Message? = null
+    ): Boolean {
+        val compressedBytes = com.example.tether.util.ImageUtil.compressUriToWebPBytes(
+            appContext,
+            imageUri,
+            maxBytes = com.example.tether.util.ImageUtil.MAX_IMAGE_BYTES
+        ) ?: return false
+
+        val base64Image = android.util.Base64.encodeToString(compressedBytes, android.util.Base64.NO_WRAP)
+        val encrypted = RoomCrypto.encrypt(base64Image, room.derivedKeyBase64) ?: return false
+
+        val now = System.currentTimeMillis()
+        val myDeviceId = repository.preferences.deviceId
+        val myNickname = repository.preferences.nickname.ifBlank { "Hiker" }
+        val packetId = UUID.randomUUID().toString()
+
+        val rawPacket = Packet(
+            id = packetId,
+            type = MessageType.IMAGE,
+            roomId = room.roomId,
+            senderId = myDeviceId,
+            senderName = myNickname,
+            ttl = MeshRouter.DEFAULT_CHAT_TTL,
+            hopCount = 0,
+            timestamp = now,
+            ciphertext = encrypted.ciphertextBase64,
+            iv = encrypted.ivBase64,
+            text = "📷 Photo",
+            replyToId = replyToMessage?.id,
+            replyToSender = replyToMessage?.senderName,
+            replyToText = replyToMessage?.text
+        )
+        val packet = signPacket(rawPacket)
+
+        val bytes = packet.toBytes()
+        if (bytes.size > Packet.MAX_PACKET_BYTES) return false
+
+        val localFilePath = com.example.tether.util.ImageUtil.saveImageBytesToDisk(
+            appContext,
+            compressedBytes,
+            packetId
+        ) ?: return false
+
+        router.markSeen(packetId)
+        val localMessage = Message(
+            id = packetId,
+            roomId = room.roomId,
+            senderId = myDeviceId,
+            senderName = myNickname,
+            text = "📷 Photo",
+            timestamp = now,
+            isMine = true,
+            hopCount = 0,
+            type = MessageType.IMAGE,
+            isRead = true,
+            mediaPath = localFilePath,
+            replyToId = replyToMessage?.id,
+            replyToSender = replyToMessage?.senderName,
+            replyToText = replyToMessage?.text
+        )
+        repository.saveMessage(localMessage)
+        repository.saveCachedPacket(
+            CachedPacket(
+                packetId = packetId,
+                type = MessageType.IMAGE,
+                roomId = room.roomId,
+                timestamp = now,
+                jsonPayload = packet.toJson()
+            )
+        )
+
+        broadcastBytes(bytes, excludeEndpointId = null)
+        return true
+    }
+
+    /**
+     * Reads a recorded 5-second voice memo file, Base64-encodes, AES-256-GCM encrypts,
+     * signs, and broadcasts it over the mesh.
+     */
+    suspend fun sendAudioMessage(
+        room: Room,
+        audioFile: java.io.File,
+        replyToMessage: Message? = null
+    ): Boolean {
+        if (!audioFile.exists() || audioFile.length() <= 0) return false
+        val audioBytes = audioFile.readBytes()
+        val base64Audio = android.util.Base64.encodeToString(audioBytes, android.util.Base64.NO_WRAP)
+        val encrypted = RoomCrypto.encrypt(base64Audio, room.derivedKeyBase64) ?: return false
+
+        val now = System.currentTimeMillis()
+        val myDeviceId = repository.preferences.deviceId
+        val myNickname = repository.preferences.nickname.ifBlank { "Hiker" }
+        val packetId = UUID.randomUUID().toString()
+
+        val rawPacket = Packet(
+            id = packetId,
+            type = MessageType.AUDIO,
+            roomId = room.roomId,
+            senderId = myDeviceId,
+            senderName = myNickname,
+            ttl = MeshRouter.DEFAULT_CHAT_TTL,
+            hopCount = 0,
+            timestamp = now,
+            ciphertext = encrypted.ciphertextBase64,
+            iv = encrypted.ivBase64,
+            text = "🎤 Voice Memo",
+            replyToId = replyToMessage?.id,
+            replyToSender = replyToMessage?.senderName,
+            replyToText = replyToMessage?.text
+        )
+        val packet = signPacket(rawPacket)
+
+        val bytes = packet.toBytes()
+        if (bytes.size > Packet.MAX_PACKET_BYTES) return false
+
+        router.markSeen(packetId)
+        val localMessage = Message(
+            id = packetId,
+            roomId = room.roomId,
+            senderId = myDeviceId,
+            senderName = myNickname,
+            text = "🎤 Voice Memo",
+            timestamp = now,
+            isMine = true,
+            hopCount = 0,
+            type = MessageType.AUDIO,
+            isRead = true,
+            mediaPath = audioFile.absolutePath,
+            replyToId = replyToMessage?.id,
+            replyToSender = replyToMessage?.senderName,
+            replyToText = replyToMessage?.text
+        )
+        repository.saveMessage(localMessage)
+        repository.saveCachedPacket(
+            CachedPacket(
+                packetId = packetId,
+                type = MessageType.AUDIO,
+                roomId = room.roomId,
+                timestamp = now,
+                jsonPayload = packet.toJson()
+            )
+        )
+
+        broadcastBytes(bytes, excludeEndpointId = null)
+        return true
+    }
+
+    /**
+     * Deletes specified messages locally and broadcasts an encrypted DELETE revocation packet
+     * to all connected peers in the room.
+     */
+    suspend fun sendDeleteForEveryoneMessage(room: Room, messages: List<Message>): Boolean {
+        if (messages.isEmpty()) return false
+        val ids = messages.map { it.id }
+        val idsPayload = ids.joinToString(",")
+
+        val encrypted = RoomCrypto.encrypt(idsPayload, room.derivedKeyBase64) ?: return false
+        val now = System.currentTimeMillis()
+        val myDeviceId = repository.preferences.deviceId
+        val myNickname = repository.preferences.nickname.ifBlank { "Hiker" }
+        val packetId = UUID.randomUUID().toString()
+
+        val rawPacket = Packet(
+            id = packetId,
+            type = MessageType.DELETE,
+            roomId = room.roomId,
+            senderId = myDeviceId,
+            senderName = myNickname,
+            ttl = MeshRouter.DEFAULT_CHAT_TTL,
+            hopCount = 0,
+            timestamp = now,
+            ciphertext = encrypted.ciphertextBase64,
+            iv = encrypted.ivBase64,
+            text = idsPayload
+        )
+        val packet = signPacket(rawPacket)
+
+        // Delete locally for sender first
+        repository.deleteMessagesForMe(messages)
+
+        val bytes = packet.toBytes()
+        if (bytes.size <= Packet.MAX_PACKET_BYTES) {
+            router.markSeen(packetId)
+            repository.saveCachedPacket(
+                CachedPacket(
+                    packetId = packetId,
+                    type = MessageType.DELETE,
+                    roomId = room.roomId,
+                    timestamp = now,
+                    jsonPayload = packet.toJson()
+                )
+            )
+            broadcastBytes(bytes, excludeEndpointId = null)
+        }
+        return true
+    }
+
+    /**
      * Sends an unencrypted public SOS emergency alert (TTL = 10) to all connected peers
      * and stores it locally for store-and-forward relaying.
      *
@@ -247,14 +470,15 @@ class NearbyManager(
         lat: Double?,
         lng: Double?,
         accuracy: Float?,
-        saveLocally: Boolean = true
+        saveLocally: Boolean = true,
+        reasonTag: String? = null
     ): Int {
         val now = System.currentTimeMillis()
         val myDeviceId = repository.preferences.deviceId
         val myNickname = repository.preferences.nickname.ifBlank { "Hiker" }
         val packetId = UUID.randomUUID().toString()
 
-        val packet = Packet(
+        val rawPacket = Packet(
             id = packetId,
             type = MessageType.SOS,
             roomId = Packet.SOS_ROOM_ID,
@@ -266,8 +490,10 @@ class NearbyManager(
             lat = lat,
             lng = lng,
             accuracy = accuracy,
-            text = text
+            text = text,
+            reasonTag = reasonTag
         )
+        val packet = signPacket(rawPacket)
 
         val bytes = packet.toBytes()
         router.markSeen(packetId)
@@ -285,7 +511,8 @@ class NearbyManager(
                 type = MessageType.SOS,
                 lat = lat,
                 lng = lng,
-                accuracy = accuracy
+                accuracy = accuracy,
+                reasonTag = reasonTag
             )
             repository.saveMessage(localSos)
         }
@@ -527,13 +754,23 @@ class NearbyManager(
     private suspend fun handleIncomingBytes(fromEndpointId: String, bytes: ByteArray) {
         val packet = Packet.fromBytes(bytes) ?: return
 
-        // 1. Check both in-memory LRU and Room DB for duplicates
+        // 1. Verify ECDSA signature if present
+        if (!packet.signature.isNullOrBlank() && !packet.senderPublicKey.isNullOrBlank()) {
+            val payloadStr = "${packet.id}:${packet.senderId}:${packet.timestamp}:${packet.text ?: ""}:${packet.ciphertext ?: ""}"
+            val valid = RoomCrypto.verifySignature(payloadStr, packet.signature, packet.senderPublicKey)
+            if (!valid) {
+                Log.w(TAG, "Dropping packet ${packet.id} due to invalid ECDSA signature from ${packet.senderId}")
+                return
+            }
+        }
+
+        // 2. Check both in-memory LRU and Room DB for duplicates
         if (router.isSeen(packet.id) || repository.hasSeenMessageOrPacket(packet.id)) {
             router.markSeen(packet.id)
             return
         }
 
-        // 2. Evaluate routing decision (marks seen, increments hopCount, decrements TTL)
+        // 3. Evaluate routing decision (marks seen, increments hopCount, decrements TTL)
         val decision = router.processIncoming(
             packetId = packet.id,
             currentHopCount = packet.hopCount,
@@ -546,7 +783,7 @@ class NearbyManager(
             nextTtl = decision.nextTtl
         )
 
-        // 3. Persist raw packet for duplicate suppression and future store-and-forward
+        // 4. Persist raw packet for duplicate suppression and future store-and-forward
         repository.saveCachedPacket(
             CachedPacket(
                 packetId = packet.id,
@@ -557,34 +794,102 @@ class NearbyManager(
             )
         )
 
-        // 4. Process payload by type
+        // 5. Process payload by type
         when (packet.type) {
-            MessageType.CHAT -> {
+            MessageType.CHAT,
+            MessageType.IMAGE,
+            MessageType.AUDIO -> {
                 val joinedRoom = repository.getRoomById(packet.roomId)
                 if (joinedRoom != null && packet.ciphertext != null && packet.iv != null) {
-                    val plaintext = RoomCrypto.decrypt(
+                    val decryptedStr = RoomCrypto.decrypt(
                         ciphertextBase64 = packet.ciphertext,
                         ivBase64 = packet.iv,
                         derivedKeyBase64 = joinedRoom.derivedKeyBase64
                     )
-                    if (plaintext != null) {
+                    if (decryptedStr != null) {
+                        val isCurrentlyViewing = NotificationHelper.activeChatRoomId == packet.roomId
+                        var localMediaFilePath: String? = null
+                        val messageText: String
+
+                        if (packet.type == MessageType.IMAGE) {
+                            try {
+                                val imageBytes = android.util.Base64.decode(
+                                    decryptedStr.trim(),
+                                    android.util.Base64.DEFAULT or android.util.Base64.NO_WRAP
+                                )
+                                localMediaFilePath = com.example.tether.util.ImageUtil.saveImageBytesToDisk(
+                                    appContext,
+                                    imageBytes,
+                                    packet.id
+                                )
+                            } catch (_: Exception) {
+                            }
+                            messageText = "📷 Photo"
+                        } else if (packet.type == MessageType.AUDIO) {
+                            try {
+                                val audioBytes = android.util.Base64.decode(
+                                    decryptedStr.trim(),
+                                    android.util.Base64.DEFAULT or android.util.Base64.NO_WRAP
+                                )
+                                val mediaDir = java.io.File(appContext.filesDir, "chat_media")
+                                if (!mediaDir.exists()) mediaDir.mkdirs()
+                                val file = java.io.File(mediaDir, "${packet.id}.m4a")
+                                java.io.FileOutputStream(file).use { it.write(audioBytes) }
+                                localMediaFilePath = file.absolutePath
+                            } catch (_: Exception) {
+                            }
+                            messageText = "🎤 Voice Memo"
+                        } else {
+                            messageText = decryptedStr
+                        }
+
                         val message = Message(
                             id = packet.id,
                             roomId = packet.roomId,
                             senderId = packet.senderId,
                             senderName = packet.senderName,
-                            text = plaintext,
+                            text = messageText,
                             timestamp = packet.timestamp,
                             isMine = false,
                             hopCount = decision.nextHopCount,
-                            type = MessageType.CHAT
+                            type = packet.type,
+                            isRead = isCurrentlyViewing,
+                            mediaPath = localMediaFilePath,
+                            replyToId = packet.replyToId,
+                            replyToSender = packet.replyToSender,
+                            replyToText = packet.replyToText
                         )
                         repository.saveMessage(message)
+                        NotificationHelper.showRoomMessageNotification(
+                            appContext,
+                            roomName = joinedRoom.name,
+                            message = message
+                        )
                         _incomingMessages.emit(message)
                         _incomingPackets.emit(forwardedPacket)
                     }
                 }
                 // Even if we haven't joined this room, we still relay it below
+            }
+
+            MessageType.DELETE -> {
+                val joinedRoom = repository.getRoomById(packet.roomId)
+                if (joinedRoom != null && packet.ciphertext != null && packet.iv != null) {
+                    val decryptedStr = RoomCrypto.decrypt(
+                        ciphertextBase64 = packet.ciphertext,
+                        ivBase64 = packet.iv,
+                        derivedKeyBase64 = joinedRoom.derivedKeyBase64
+                    )
+                    if (decryptedStr != null) {
+                        val idsToDelete = decryptedStr.split(",")
+                        for (id in idsToDelete) {
+                            val cleanId = id.trim()
+                            if (cleanId.isNotEmpty()) {
+                                repository.deleteMessageById(cleanId)
+                            }
+                        }
+                    }
+                }
             }
 
             MessageType.SOS -> {
@@ -600,7 +905,8 @@ class NearbyManager(
                     type = MessageType.SOS,
                     lat = packet.lat,
                     lng = packet.lng,
-                    accuracy = packet.accuracy
+                    accuracy = packet.accuracy,
+                    reasonTag = packet.reasonTag
                 )
                 val isNewAlert = repository.saveOrUpdateIncomingSos(sosMessage)
                 NotificationHelper.showSosNotification(appContext, sosMessage, isNewAlert = isNewAlert)
@@ -609,10 +915,12 @@ class NearbyManager(
             }
         }
 
-        // 5. Flood-forward to all other connected peers if TTL allows
+        // 6. Flood-forward to all other connected peers if TTL allows (with jitter delay to avoid broadcast storms)
         if (decision.shouldForward) {
             val forwardBytes = forwardedPacket.toBytes()
             if (forwardBytes.size <= Packet.MAX_PACKET_BYTES) {
+                val jitterMs = kotlin.random.Random.nextLong(50L, 250L)
+                delay(jitterMs)
                 broadcastBytes(forwardBytes, excludeEndpointId = fromEndpointId)
             }
         }
@@ -629,8 +937,10 @@ class NearbyManager(
 
         val recentSos = repository.getRecentPacketsForSync(MessageType.SOS, sosCutoff)
         val recentChat = repository.getRecentPacketsForSync(MessageType.CHAT, chatCutoff)
+        val recentImage = repository.getRecentPacketsForSync(MessageType.IMAGE, chatCutoff)
+        val recentAudio = repository.getRecentPacketsForSync(MessageType.AUDIO, chatCutoff)
 
-        for (cached in recentSos + recentChat) {
+        for (cached in recentSos + recentChat + recentImage + recentAudio) {
             val packet = Packet.fromJson(cached.jsonPayload) ?: continue
             if (packet.ttl < 1) continue
             val bytes = packet.toBytes()

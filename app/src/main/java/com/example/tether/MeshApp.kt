@@ -50,5 +50,8 @@ class MeshApp : Application() {
         nearbyManager = NearbyManager(this, repository)
         locationHelper = LocationHelper(this)
         sosBroadcaster = SosBroadcaster(nearbyManager, locationHelper)
+
+        // Automatically purge cached media files older than 7 days
+        com.example.tether.util.ImageUtil.cleanupOldMedia(this, maxAgeDays = 7)
     }
 }

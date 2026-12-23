@@ -12,6 +12,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 
+import com.example.tether.data.entity.RoomWithUnread
+
 /**
  * Single source of truth for Tether's local data (rooms, messages, cached relay packets,
  * and device/user preferences).
@@ -24,6 +26,13 @@ class TetherRepository(
 ) {
 
     fun observeAllRooms(): Flow<List<Room>> = roomDao.getAllRooms()
+
+    fun observeAllRoomsWithUnread(): Flow<List<RoomWithUnread>> =
+        roomDao.getAllRoomsWithUnread()
+
+    suspend fun markMessagesAsRead(roomId: String) {
+        messageDao.markMessagesAsRead(roomId)
+    }
 
     fun observeMessagesForRoom(roomId: String): Flow<List<Message>> =
         messageDao.getMessagesForRoom(roomId)
@@ -43,8 +52,31 @@ class TetherRepository(
     suspend fun getRoomById(roomId: String): Room? = roomDao.getRoomById(roomId)
 
     suspend fun deleteRoom(roomId: String) {
+        val messages = messageDao.getMessagesForRoomSync(roomId)
+        for (msg in messages) {
+            if (!msg.mediaPath.isNullOrBlank()) {
+                com.example.tether.util.ImageUtil.deleteImageFile(msg.mediaPath)
+            }
+        }
         messageDao.deleteMessagesForRoom(roomId)
         roomDao.deleteRoom(roomId)
+    }
+
+    suspend fun deleteMessagesForMe(messages: List<Message>) {
+        for (msg in messages) {
+            if (!msg.mediaPath.isNullOrBlank()) {
+                com.example.tether.util.ImageUtil.deleteImageFile(msg.mediaPath)
+            }
+        }
+        messageDao.deleteMessagesByIds(messages.map { it.id })
+    }
+
+    suspend fun deleteMessageById(id: String) {
+        val msg = messageDao.getMessageById(id)
+        if (msg != null && !msg.mediaPath.isNullOrBlank()) {
+            com.example.tether.util.ImageUtil.deleteImageFile(msg.mediaPath)
+        }
+        messageDao.deleteMessageById(id)
     }
 
     suspend fun saveMessage(message: Message) {
@@ -69,7 +101,8 @@ class TetherRepository(
                 hopCount = message.hopCount,
                 lat = message.lat,
                 lng = message.lng,
-                accuracy = message.accuracy
+                accuracy = message.accuracy,
+                reasonTag = message.reasonTag
             )
             false
         } else {

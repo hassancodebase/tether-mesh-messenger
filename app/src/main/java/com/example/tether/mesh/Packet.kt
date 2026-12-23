@@ -26,7 +26,13 @@ data class Packet(
     val lat: Double? = null,
     val lng: Double? = null,
     val accuracy: Float? = null,
-    val text: String? = null
+    val text: String? = null,
+    val reasonTag: String? = null,
+    val senderPublicKey: String? = null,
+    val signature: String? = null,
+    val replyToId: String? = null,
+    val replyToSender: String? = null,
+    val replyToText: String? = null
 ) {
 
     /**
@@ -48,6 +54,12 @@ data class Packet(
             lng?.let { put(KEY_LNG, it) }
             accuracy?.let { put(KEY_ACCURACY, it.toDouble()) }
             text?.let { put(KEY_TEXT, it) }
+            reasonTag?.let { put(KEY_REASON_TAG, it) }
+            senderPublicKey?.let { put(KEY_SENDER_PUB_KEY, it) }
+            signature?.let { put(KEY_SIGNATURE, it) }
+            replyToId?.let { put(KEY_REPLY_TO_ID, it) }
+            replyToSender?.let { put(KEY_REPLY_TO_SENDER, it) }
+            replyToText?.let { put(KEY_REPLY_TO_TEXT, it) }
         }
         return obj.toString()
     }
@@ -82,6 +94,12 @@ data class Packet(
         private const val KEY_LNG = "lng"
         private const val KEY_ACCURACY = "accuracy"
         private const val KEY_TEXT = "text"
+        private const val KEY_REASON_TAG = "reasonTag"
+        private const val KEY_SENDER_PUB_KEY = "senderPubKey"
+        private const val KEY_SIGNATURE = "sig"
+        private const val KEY_REPLY_TO_ID = "replyToId"
+        private const val KEY_REPLY_TO_SENDER = "replyToSender"
+        private const val KEY_REPLY_TO_TEXT = "replyToText"
 
         fun fromBytes(bytes: ByteArray): Packet? {
             if (bytes.isEmpty() || bytes.size > MAX_PACKET_BYTES) return null
@@ -114,7 +132,13 @@ data class Packet(
                     lat = if (obj.has(KEY_LAT)) obj.getDouble(KEY_LAT) else null,
                     lng = if (obj.has(KEY_LNG)) obj.getDouble(KEY_LNG) else null,
                     accuracy = if (obj.has(KEY_ACCURACY)) obj.getDouble(KEY_ACCURACY).toFloat() else null,
-                    text = if (obj.has(KEY_TEXT)) obj.getString(KEY_TEXT) else null
+                    text = if (obj.has(KEY_TEXT)) obj.getString(KEY_TEXT) else null,
+                    reasonTag = if (obj.has(KEY_REASON_TAG)) obj.getString(KEY_REASON_TAG) else null,
+                    senderPublicKey = if (obj.has(KEY_SENDER_PUB_KEY)) obj.getString(KEY_SENDER_PUB_KEY) else null,
+                    signature = if (obj.has(KEY_SIGNATURE)) obj.getString(KEY_SIGNATURE) else null,
+                    replyToId = if (obj.has(KEY_REPLY_TO_ID)) obj.getString(KEY_REPLY_TO_ID) else null,
+                    replyToSender = if (obj.has(KEY_REPLY_TO_SENDER)) obj.getString(KEY_REPLY_TO_SENDER) else null,
+                    replyToText = if (obj.has(KEY_REPLY_TO_TEXT)) obj.getString(KEY_REPLY_TO_TEXT) else null
                 )
             } catch (_: Exception) {
                 null
