@@ -61,31 +61,7 @@ All core academic deliverables, reports, and presentation materials are located 
 
 ## 🏗 System Architecture (MVVM)
 
-```
-+-------------------------------------------------------------------------+
-|                        UI Layer (ViewBinding + Material 3)              |
-|  SplashActivity | SetupActivity | MainActivity | ChatActivity           |
-|  PeersActivity  | SosAlertsActivity                                     |
-|  ViewModels (StateFlow + repeatOnLifecycle) & ListAdapters (DiffUtil)   |
-+-------------------------------------------------------------------------+
-          |                                       |
-          v                                       v
-+-----------------------------+       +-----------------------------------+
-|     Service & Utilities     |       |            Mesh Engine            |
-| MeshForegroundService       |       | NearbyManager (P2P_CLUSTER)       |
-| LocationHelper (Fused + GPS)|       | MeshRouter (LRU 1000 + Jitter)    |
-| SosBroadcaster (30s Loop)   |       | Packet (JSON, ECDSA Signed)       |
-| AudioUtil / ImageUtil       |       | AudioPlayerHelper (MediaPlayer)   |
-+-----------------------------+       +-----------------------------------+
-          |                                       |
-          +-------------------+-------------------+
-                              v
-+-------------------------------------------------------------------------+
-|                        Data & Cryptography Layer                        |
-|  TetherRepository   |  AppDatabase (Room v5: Message, Room, Packet)    |
-|  AppPreferences     |  RoomCrypto (PBKDF2 + AES-GCM + ECDSA)           |
-+-------------------------------------------------------------------------+
-```
+![Tether MVVM System Architecture](docs/mvvm_architecture.jpg)
 
 ---
 
